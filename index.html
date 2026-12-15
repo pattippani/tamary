@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAMARINDUS — Interactive 3D Board</title>
+<style>
+:root{--ink:#29251f;--muted:#716b61;--paper:#f3f0e8;--line:rgba(52,45,36,.17);--serif:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;max-width:100%;overflow-x:hidden;color:var(--ink);font-family:Arial,Helvetica,sans-serif;background:#d8d5cc}
+.scene{min-height:100vh;padding:22px 4vw 30px;background:radial-gradient(ellipse at 52% 35%,rgba(255,255,255,.88),transparent 48%),linear-gradient(125deg,#d7d3ca,#f4f1e8 48%,#d4d0c6);position:relative;overflow:hidden}
+.nav{height:54px;max-width:1240px;margin:0 auto;background:rgba(248,246,239,.9);border:1px solid rgba(70,62,50,.13);border-radius:11px;display:flex;align-items:center;gap:22px;padding:0 20px;position:relative;z-index:5;box-shadow:0 5px 18px #554b3710;backdrop-filter:blur(12px)}
+.brand{font-size:13px;font-weight:800;letter-spacing:.22em;white-space:nowrap}.spec{font-size:9px;line-height:1.3;color:#777168;border-left:1px solid var(--line);padding-left:17px;min-width:95px}
+.navlinks{display:flex;gap:10px;align-items:center;justify-content:center;flex:1;font-size:10px;color:#5f5a52}.navlinks a{color:inherit;text-decoration:none}.navlinks span{color:#aaa398}
+.social{border:1px solid #d6d1c6;border-radius:20px;padding:7px 11px;font-size:9px;white-space:nowrap;color:#4b463e;text-decoration:none}
+.hero{max-width:1240px;min-height:calc(100vh - 105px);margin:0 auto;position:relative;display:grid;grid-template-columns:minmax(235px,.72fr) minmax(500px,1.8fr);align-items:center;padding:30px 8px 10px}
+.copy{align-self:center;padding:0 0 20px;position:relative;z-index:2;max-width:330px}
+.eyebrow{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#8a8174;margin-bottom:22px}
+h1{font:normal clamp(42px,4.2vw,64px)/.99 var(--serif);letter-spacing:-.055em;margin:0 0 16px}
+.intro{font-size:12px;line-height:1.55;color:#625c52;max-width:300px}.fine{font-size:10px;color:#81796e;margin-top:6px}
+.stage{position:relative;min-height:590px;display:flex;align-items:center;justify-content:center;margin-left:0;min-width:0;overflow:hidden}
+.stage:before{content:"";position:absolute;width:85%;height:48%;left:9%;top:32%;background:radial-gradient(ellipse,rgba(57,45,29,.21),transparent 68%);filter:blur(22px)}
+.board-wrap{position:relative;width:min(100%,740px);height:540px;min-width:0;z-index:1;overflow:hidden;contain:layout paint;transform:translateY(-4px);border-radius:18px}
+#board3d{display:block;width:100%;height:100%;max-width:100%;touch-action:none;cursor:grab;outline:none}#board3d.dragging{cursor:grabbing}
+.hotspot-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.hotspot{position:absolute;width:36px;height:36px;border:0;border-radius:50%;background:transparent;transform:translate(-50%,-50%);cursor:pointer;pointer-events:auto;display:grid;place-items:center;opacity:1}
+.hotspot:before{content:"";width:13px;height:13px;border:1.5px solid #fff;border-radius:50%;background:rgba(64,49,31,.18);box-shadow:0 0 0 4px #fff4,0 2px 8px #30251955;transition:.2s}
+.hotspot:after{content:"";position:absolute;width:4px;height:4px;background:#fff;border-radius:50%}
+.hotspot .num{position:absolute;left:27px;top:-7px;font-size:8px;color:#fff;background:#39342c;border-radius:12px;padding:4px 6px;opacity:0;transform:scale(.8);transition:.18s;pointer-events:none}
+.hotspot.active:before{width:25px;height:25px;background:#fff3;box-shadow:0 0 0 7px #fff5,0 0 18px #fff}
+.hotspot.active .num{opacity:1;transform:scale(1)}
+.hotspot:focus-visible{outline:1px solid #514a3e;outline-offset:4px}
+.feature-label{position:absolute;font-size:9px;line-height:1.4;color:#514a40;opacity:0;transition:opacity .2s;pointer-events:none}.feature-label b{display:block;font-size:9px}
+.detail{position:absolute;right:2%;bottom:3%;width:270px;background:rgba(248,246,239,.96);border:1px solid #fff;border-radius:11px;padding:15px 17px;z-index:4;box-shadow:0 15px 35px #4437252c;opacity:0;visibility:hidden;transform:translateY(8px);transition:.22s;pointer-events:none}
+.detail.show{opacity:1;visibility:visible;transform:translateY(0)}
+.detail .kicker{font-size:8px;letter-spacing:.15em;color:#8a7e6d;text-transform:uppercase}.detail h3{font:normal 20px var(--serif);margin:5px 0 6px}.detail p{font-size:10px;line-height:1.5;color:#696257;margin:0}.detail .benefit{font-size:9px;border-top:1px solid var(--line);margin-top:10px;padding-top:9px;color:#454036}
+.hub{max-width:1240px;margin:-3px auto 0;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:15px 19px;background:rgba(248,246,239,.92);border:1px solid #fff;border-radius:12px;box-shadow:0 12px 28px #51442b14;position:relative;z-index:4}
+.hub-copy{flex:1}.hub h2{font:normal 21px var(--serif);margin:0 0 3px}.hub p{font-size:8px;line-height:1.4;color:#746d62;margin:0;text-transform:uppercase;letter-spacing:.05em}.hub .note{font-size:8px;color:#81796d;margin-top:6px}.hub-actions{display:flex;gap:7px}.hub a{display:block;background:#27251f;color:#fff;text-align:center;text-decoration:none;border-radius:6px;padding:10px 13px;font-size:9px}
+.controls{display:flex;justify-content:space-between;align-items:center;max-width:1240px;margin:13px auto 0;padding:0 8px;color:#716a5e;font-size:8px;letter-spacing:.04em}.hint{display:flex;align-items:center;gap:8px}.dot{width:5px;height:5px;border-radius:50%;background:#81796d}
+@media(max-width:900px){.hero{grid-template-columns:1fr;min-height:auto;padding-top:30px}.copy{max-width:none;padding:0 8px}.copy .intro{max-width:440px}.stage{margin:0;min-height:500px;width:100%;overflow:hidden}.board-wrap{width:100%;height:490px}.hub{margin-top:0}.nav{gap:12px}.navlinks{display:none}.social{margin-left:auto}}
+@media(max-width:600px){.scene{padding:12px 12px 22px}.nav{height:48px;padding:0 12px;gap:10px}.brand{font-size:11px}.spec{font-size:8px;min-width:70px;padding-left:10px}.social{font-size:8px;padding:6px 8px}.social:last-child{display:none}.hero{padding:28px 0 0}.eyebrow{margin-bottom:12px}h1{font-size:46px}.intro{font-size:11px}.stage{min-height:350px;margin:0;width:100%;overflow:hidden}.board-wrap{width:100%;height:350px;margin:0}.detail{right:3%;bottom:2%;width:min(250px,78vw);padding:12px}.detail h3{font-size:18px}.hub{padding:12px;gap:12px;align-items:flex-start}.hub h2{font-size:18px}.hub-actions{flex-direction:column;width:145px;flex:none}.hub a{font-size:8px;padding:8px}.controls{font-size:7px;padding:0 3px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="scene">
+<header class="nav">
+ <div class="brand">TAMARINDUS</div><div class="spec">SPECIMEN 01 /<br>SINGLE PIECE</div>
+ <nav class="navlinks"><a href="#object">01. The Object</a><span>—</span><a href="#grooves">02. The Details</a><span>—</span><a href="#acquisition">03. Acquisition</a></nav>
+ <a class="social" href="https://www.instagram.com/" target="_blank" rel="noreferrer">◎ &nbsp;Instagram</a><a class="social" href="https://www.linkedin.com/" target="_blank" rel="noreferrer">▣ &nbsp;LinkedIn</a>
+</header>
+<main class="hero" id="object">
+ <section class="copy"><div class="eyebrow">A considered object · Specimen no. 01</div><h1>One Board.<br>One Lifetime.</h1><p class="intro">A solid hardwood board, shaped around the details that make everyday preparation feel considered. Explore the grooves and proportions in three dimensions.</p><p class="fine">Drag to rotate. Select a marker to inspect.</p></section>
+ <section class="stage" id="grooves" aria-label="Interactive three-dimensional cutting board">
+  <div class="board-wrap" id="boardWrap">
+   <canvas id="board3d" aria-label="Three-dimensional cutting board. Drag to rotate."></canvas>
+   <div class="hotspot-layer">
+    <button class="hotspot" id="p1" aria-label="Finger grooves" aria-expanded="false" data-feature="finger"><span class="num">01</span></button>
+    <button class="hotspot" id="p2" aria-label="Perimeter groove" aria-expanded="false" data-feature="perimeter"><span class="num">02</span></button>
+    <button class="hotspot" id="p3" aria-label="Board dimensions" aria-expanded="false" data-feature="dimensions"><span class="num">03</span></button>
+   </div>
+   <aside class="detail" id="detail" role="status" aria-live="polite"><div class="kicker" id="detail-kicker">01 / Grip detail</div><h3 id="detail-title">Finger grooves</h3><p id="detail-copy"></p><div class="benefit" id="detail-benefit"></div></aside>
+  </div>
+ </section>
+</main>
+<aside class="hub" id="acquisition"><div class="hub-copy"><h2>Acquisition Hub</h2><p>Limited annual harvest — direct inquiry</p><div class="note">No cart. No checkout friction. One-on-one allocation.</div></div><div class="hub-actions"><a href="https://www.instagram.com/" target="_blank" rel="noreferrer">◎ &nbsp;Inquire on Instagram</a><a href="https://www.linkedin.com/" target="_blank" rel="noreferrer">▣ &nbsp;Discuss on LinkedIn</a></div></aside>
+<div class="controls"><div class="hint"><span class="dot"></span> SELECT A MARKER TO REVEAL ITS NUMBER AND DETAIL</div><div class="hint">↔ &nbsp;DRAG TO ROTATE · DOUBLE-CLICK TO RESET</div></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const canvas=document.getElementById('board3d'),wrap=document.getElementById('boardWrap');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.1,100);
+camera.position.set(0,8.4,11.8);camera.lookAt(0,0,0);
+scene.add(new THREE.HemisphereLight(0xfff4e3,0x6e5840,2.0));
+const key=new THREE.DirectionalLight(0xffe6c5,3.2);key.position.set(-4,8,6);scene.add(key);
+const fill=new THREE.DirectionalLight(0xffffff,1.5);fill.position.set(5,4,-5);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xc78c50,1.2);rim.position.set(-5,3,-4);scene.add(rim);
+
+// Procedural timber grain: generated locally in the browser.
+const tc=document.createElement('canvas');tc.width=1024;tc.height=768;const ctx=tc.getContext('2d');
+const grad=ctx.createLinearGradient(0,0,0,768);grad.addColorStop(0,'#bd8b58');grad.addColorStop(.48,'#a87545');grad.addColorStop(1,'#80502f');ctx.fillStyle=grad;ctx.fillRect(0,0,1024,768);
+let seed=31;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+for(let i=0;i<300;i++){const y=rand()*768,amp=2+rand()*14,freq=.004+rand()*.02;ctx.beginPath();ctx.moveTo(0,y);for(let x=0;x<=1024;x+=16)ctx.lineTo(x,y+Math.sin(x*freq+i)*amp+Math.sin(x*.003+i*3)*amp*.7);ctx.strokeStyle=i%4===0?'rgba(58,31,14,.21)':'rgba(244,194,132,.11)';ctx.lineWidth=.5+rand()*3;ctx.stroke()}
+for(let i=0;i<2200;i++){const x=rand()*1024,y=rand()*768;ctx.fillStyle=rand()>.5?'rgba(57,35,19,.10)':'rgba(255,222,174,.08)';ctx.fillRect(x,y,1+rand()*5,.5+rand()*2)}
+const woodTex=new THREE.CanvasTexture(tc);woodTex.colorSpace=THREE.SRGBColorSpace;woodTex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+const wood=new THREE.MeshStandardMaterial({map:woodTex,roughness:.72}),edgeWood=new THREE.MeshStandardMaterial({color:0x95643d,roughness:.78}),darkGroove=new THREE.MeshStandardMaterial({color:0x563820,roughness:.88});
+const boardGroup=new THREE.Group();scene.add(boardGroup);
+const L=10,W=8,T=1.5; // model units are inches
+// Main body is assembled in three vertical courses. The middle course has centered end recesses;
+// top and bottom courses remain full, so the grip sits in the MIDDLE of the 1.5-inch side height.
+const course=(y,h,notched=false)=>{
+ if(!notched){const m=new THREE.Mesh(new THREE.BoxGeometry(L,h,W),[wood,edgeWood]);m.position.y=y;boardGroup.add(m);return}
+ const zInner=W/2-.42,halfNotch=1.45;
+ const shape=new THREE.Shape();
+ shape.moveTo(-L/2,-W/2);shape.lineTo(-halfNotch,-W/2);
+ shape.quadraticCurveTo(-halfNotch+.15,-W/2+.02,-halfNotch+.3,-W/2+.20);
+ shape.quadraticCurveTo(0,-W/2+.55,halfNotch-.3,-W/2+.20);
+ shape.quadraticCurveTo(halfNotch-.15,-W/2+.02,halfNotch,-W/2);
+ shape.lineTo(L/2,-W/2);shape.lineTo(L/2,W/2);shape.lineTo(halfNotch,W/2);
+ shape.quadraticCurveTo(halfNotch-.15,W/2-.02,halfNotch-.3,W/2-.20);
+ shape.quadraticCurveTo(0,W/2-.55,-halfNotch+.3,W/2-.20);
+ shape.quadraticCurveTo(-halfNotch+.15,W/2-.02,-halfNotch,W/2);
+ shape.lineTo(-L/2,W/2);shape.closePath();
+ const g=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:18});
+ // Shape x/y maps to board x/z; extrusion maps to vertical thickness.
+ g.rotateX(-Math.PI/2); // extrusion axis -> +Y, shape y -> -Z
+ const m=new THREE.Mesh(g,wood);m.position.y=y-h/2;boardGroup.add(m);
+};
+course(-.50,.50,false);course(0,.50,true);course(.50,.50,false);
+
+// Rounded board edge highlight and a subtle eased perimeter silhouette.
+const topY=.755;
+// Perimeter juice groove, 1 inch inward from all four edges: four rounded channels.
+function roundedRectPoints(hw,hh,r,segments=12){
+ const pts=[];const corners=[ [hw-r,hh-r,0],[ -hw+r,hh-r,90],[-hw+r,-hh+r,180],[hw-r,-hh+r,270] ];
+ for(const [cx,cz,start] of corners)for(let i=0;i<=segments;i++){const a=(start+i*90/segments)*Math.PI/180;pts.push(new THREE.Vector3(cx+r*Math.cos(a),topY,cz+r*Math.sin(a)))}
+ return pts;
+}
+const groovePts=roundedRectPoints(4,3,.22,16);
+const grooveGeo=new THREE.BufferGeometry().setFromPoints(groovePts);
+const grooveLine=new THREE.LineLoop(grooveGeo,new THREE.LineBasicMaterial({color:0x573a25,transparent:true,opacity:.92}));boardGroup.add(grooveLine);
+const grooveHighlightPts=roundedRectPoints(3.94,2.94,.20,16);grooveHighlightPts.forEach(p=>p.y=topY+.008);
+boardGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(grooveHighlightPts),new THREE.LineBasicMaterial({color:0xd5a36d,transparent:true,opacity:.65})));
+
+// Small bevel-like edge accents.
+const edgeLineMat=new THREE.LineBasicMaterial({color:0xe0b47e,transparent:true,opacity:.32});
+const edgePts=[new THREE.Vector3(-4.75,.751,-3.75),new THREE.Vector3(4.75,.751,-3.75),new THREE.Vector3(4.75,.751,3.75),new THREE.Vector3(-4.75,.751,3.75)];
+boardGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(edgePts),edgeLineMat));
+
+const anchors={
+ finger:new THREE.Vector3(0,0.03,3.93),
+ perimeter:new THREE.Vector3(3.95,.79,-1.25),
+ dimensions:new THREE.Vector3(4.9,.88,3.9)
+};
+const ids={finger:document.getElementById('p1'),perimeter:document.getElementById('p2'),dimensions:document.getElementById('p3')};
+const features={
+ finger:{kicker:'01 / Lifting detail',title:'Centered finger grooves',copy:'Recessed grip grooves sit at the vertical midpoint of both short end faces—not along the bottom edge. The centered cut-in gives fingers a natural place to tuck underneath when lifting the board.',benefit:'THE DETAIL · Matching grips on both short ends, centered through the 1.5-inch thickness.'},
+ perimeter:{kicker:'02 / Working-surface detail',title:'Four-sided perimeter groove',copy:'A continuous channel runs around all four sides of the top face, set 1 inch in from the outer edges. It creates a defined boundary around the main cutting area and is intended to catch juices during prep.',benefit:'THE DETAIL · One continuous inset channel, parallel to all four edges.'},
+ dimensions:{kicker:'03 / Overall specification',title:'Board dimensions',copy:'Length: 10 inches. Width: 8 inches. Thickness (height): 1.5 inches. A compact footprint with a substantial, steady feel on the counter.',benefit:'10″ LENGTH  ·  8″ WIDTH  ·  1.5″ THICKNESS'}
+};
+const detail=document.getElementById('detail');
+let active=null;
+function selectFeature(key){
+ active=active===key?null:key;
+ Object.entries(ids).forEach(([k,b])=>{b.classList.toggle('active',k===active);b.setAttribute('aria-expanded',String(k===active))});
+ if(active){const f=features[active];document.getElementById('detail-kicker').textContent=f.kicker;document.getElementById('detail-title').textContent=f.title;document.getElementById('detail-copy').textContent=f.copy;document.getElementById('detail-benefit').textContent=f.benefit;detail.classList.add('show')}
+ else detail.classList.remove('show');
+
+}
+Object.entries(ids).forEach(([k,b])=>b.addEventListener('click',()=>selectFeature(k)));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')selectFeature(null)});
+
+let width=1,height=1;
+function resize(){
+ const r=wrap.getBoundingClientRect();width=Math.max(1,r.width);height=Math.max(1,r.height);
+ renderer.setSize(width,height,false);camera.aspect=width/height;
+ // Keep the whole board inside the viewport in both landscape and narrow portrait layouts.
+ const halfW=5.9,halfH=4.9,fitDistance=Math.max(halfH/Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),halfW/Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/camera.aspect);
+ camera.position.set(0,fitDistance*.48,fitDistance*1.05);camera.lookAt(0,0,0);camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(wrap);resize();
+let dragging=false,lastX=0,lastY=0,rotX=-.30,rotY=-.35,velocityX=0,velocityY=0;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.classList.add('dragging');canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;rotY+=dx*.006;rotX=THREE.MathUtils.clamp(rotX+dy*.004,-.48,.22);velocityY=dx*.00045;velocityX=dy*.00025});
+function release(){dragging=false;canvas.classList.remove('dragging')}
+canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
+canvas.addEventListener('dblclick',()=>{rotX=-.30;rotY=-.35;velocityX=velocityY=0});
+const projected=new THREE.Vector3();
+function project(point){projected.copy(point);boardGroup.localToWorld(projected);projected.project(camera);return{x:(projected.x*.5+.5)*width,y:(-projected.y*.5+.5)*height,z:projected.z}}
+function animate(){
+ requestAnimationFrame(animate);
+ if(!dragging){rotY+=velocityY;rotX=THREE.MathUtils.clamp(rotX+velocityX,-.48,.22);velocityX*=.94;velocityY*=.94}
+ boardGroup.rotation.set(rotX,rotY,0);
+ camera.lookAt(0,0,0);renderer.render(scene,camera);
+ Object.entries(ids).forEach(([key,el])=>{const p=project(anchors[key]);const visible=p.z<1&&p.x>-15&&p.x<width+15&&p.y>-15&&p.y<height+15;el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.opacity=visible?'1':'0';el.style.pointerEvents=visible?'auto':'none'});
+}
+animate();
+</script>
+</body></html>
